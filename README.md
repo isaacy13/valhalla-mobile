@@ -162,6 +162,30 @@ It's also possible to run this manually:
 ./build.sh android clean
 ```
 
+## Mac Catalyst (guideai-catalyst fork)
+
+The `guideai-catalyst` branch adds an `ios-arm64-maccatalyst` slice to the
+0.6.4 xcframework. `scripts/build_catalyst.sh` builds that slice from the same
+sources and vcpkg baseline (triplet `triplets/arm64-maccatalyst.cmake`:
+Darwin, macOS SDK, `-target arm64-apple-ios17.0-macabi`), then assembles it with
+the published 0.6.4 device and simulator slices, which it downloads and checks
+against their SwiftPM checksum rather than rebuilding.
+
+```sh
+brew install pkgconf          # vcpkg's pkgconfig fixup needs it
+scripts/build_catalyst.sh     # JOBS=4 by default; prints the zip checksum
+```
+
+The -macabi triple sets `TARGET_OS_IPHONE`, so the date library takes its iOS
+tzdata path (`Library/tzdata`, installed by `Valhalla.init`). `verify/` holds a
+Mac Catalyst test harness:
+
+```sh
+cd verify
+xcodebuild test -scheme CatalystHarness-Package -destination 'platform=macOS,variant=Mac Catalyst'
+# against a local build: HARNESS_VALHALLA=local VALHALLA_MOBILE_DEV=true xcodebuild test ...
+```
+
 ## Valhalla Fork
 
 This project uses our fork of valhalla at <https://github.com/Rallista/valhalla> as a submodule. If a feature is missing, please

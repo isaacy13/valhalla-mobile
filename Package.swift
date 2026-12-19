@@ -27,7 +27,10 @@ if !useLocalBinary {
 let package = Package(
     name: "ValhallaMobile",
     platforms: [
-        .iOS("16.4")
+        .iOS("16.4"),
+        // The Catalyst slice is built for iOS 17.0 macabi
+        // (scripts/build_catalyst.sh, triplets/arm64-maccatalyst.cmake).
+        .macCatalyst("17.0"),
         // .tvOS(.v13),
         // .watchOS(.v6),
         // .macOS(.v10_13)

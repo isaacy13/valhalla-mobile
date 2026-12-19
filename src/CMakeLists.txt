@@ -75,7 +75,18 @@ include_directories(${UNORDERED_DENSE_INCLUDE_DIRS})
 link_libraries(Boost::boost)
 include_directories(${Boost_INCLUDE_DIRS})
 
-add_subdirectory(valhalla/third_party/date date)
+# Mac Catalyst builds as Darwin (CMake has no Catalyst system name), but the
+# date library must take its iOS path there: TARGET_OS_IPHONE is set under the
+# -macabi triple, so tz.cpp reads Library/tzdata through iOSUtils, which lives in
+# ios.mm. The date library adds ios.mm only when it sees IOS.
+option(VALHALLA_MOBILE_MACCATALYST "Build for Mac Catalyst" OFF)
+if(VALHALLA_MOBILE_MACCATALYST)
+    set(IOS TRUE)
+    add_subdirectory(valhalla/third_party/date date)
+    unset(IOS)
+else()
+    add_subdirectory(valhalla/third_party/date date)
+endif()
 
 link_libraries(date)
 include_directories(${Date_INCLUDE_DIRS})
@@ -159,6 +170,13 @@ function(install_minimal_boost_headers)
        AND NOT CMAKE_CXX_OSX_DEPLOYMENT_TARGET_FLAG MATCHES "<")
         list(APPEND scan_flags
              "${CMAKE_CXX_OSX_DEPLOYMENT_TARGET_FLAG}${CMAKE_OSX_DEPLOYMENT_TARGET}")
+    endif()
+
+    # Catalyst has no deployment-target flag of its own here; the -macabi
+    # triple travels in the compiler flags, so the scan takes those.
+    if(VALHALLA_MOBILE_MACCATALYST)
+        separate_arguments(catalyst_flags UNIX_COMMAND "${CMAKE_CXX_FLAGS}")
+        list(APPEND scan_flags ${catalyst_flags})
     endif()
 
     file(GLOB public_headers "${CMAKE_CURRENT_SOURCE_DIR}/wrapper/include/*.h")
